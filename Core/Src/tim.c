@@ -21,6 +21,7 @@
 #include "tim.h"
 
 /* USER CODE BEGIN 0 */
+static volatile uint32_t s_ms_ticks = 0U;
 
 /* USER CODE END 0 */
 
@@ -113,6 +114,36 @@ void MX_TIM6_Init(void)
 }
 
 /* USER CODE BEGIN 1 */
+/**
+  * @brief  Start TIM6 as a 1 ms periodic interrupt (PSC=63, ARR=999 @ 64 MHz).
+  *         CubeMX LL init configures TIM6 but does not start it.
+  */
+void TIM6_Start(void)
+{
+  s_ms_ticks = 0U;
+  LL_TIM_SetCounter(TIM6, 0U);
+  LL_TIM_ClearFlag_UPDATE(TIM6); // reset "update interrupt flag"
+  LL_TIM_EnableIT_UPDATE(TIM6); // enable update interrupt
+  LL_TIM_EnableCounter(TIM6); //start counter
+}
+
+void TIM6_IncTick(void)
+{
+  s_ms_ticks++;
+}
+
+uint32_t TIM6_GetTick(void)
+{
+  return s_ms_ticks; /* 32-bit aligned read is atomic on Cortex-M4 */
+}
+
+void TIM6_Delay(uint32_t ms)
+{
+  uint32_t start = TIM6_GetTick();
+  while ((TIM6_GetTick() - start) < ms)
+  {
+  }
+}
 
 /* USER CODE END 1 */
 

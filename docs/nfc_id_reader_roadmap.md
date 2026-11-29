@@ -74,6 +74,19 @@ Each milestone has a concrete **hardware test gate** — verify it before moving
 
 - **Test gate:** Flash MCU, open serial terminal at `115200 8N1`, confirm periodic tick/heartbeat log prints every 1 s.
 
+> **29.11.2026: Status: implemented.** Boot log prints banner + I2C pull-up self-test (PB6/PB7 briefly switched to input with internal pull-down; external pull-up ⇒ reads High). Heartbeat every 1 s toggles LD3 (PB3) and prints `GPO(PA8)` level, GPO falling-edge counter (EXTI8) and `RF_DIS(PA7)`.
+>
+> Verify: `picocom -b 115200 /dev/ttyACM0` (exit: `Ctrl+A`, `Ctrl+X`). Expected:
+> ```text
+> === vrs_team_project: NFC locker ===
+> SYSCLK: 64000000 Hz
+> I2C pull-up SCL(PB6): OK
+> I2C pull-up SDA(PB7): OK
+> I2C1 bus: idle
+> [1000 ms] alive | GPO(PA8)=1 edges=0 | RF_DIS(PA7)=0
+> ```
+> Tap the phone (NFC Tools → Read) on the antenna: `edges` should increase (default M24SR GPO config signals RF session), proving the GPO→PA8 wire.
+
 ---
 
 ### Milestone 1 — Low-Level I2C1 LL Transport (`i2c.h` / `i2c.c`)

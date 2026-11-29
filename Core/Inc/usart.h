@@ -39,6 +39,13 @@ extern "C" {
 void MX_USART2_UART_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+/* Blocking (polling) TX helpers for debug / PC protocol output */
+void USART2_SendByte(uint8_t byte);
+void USART2_Write(const uint8_t *data, uint16_t len);
+void USART2_Print(const char *str);
+void USART2_PrintUint(uint32_t value);
+void USART2_PrintHex8(uint8_t value);
+void USART2_PrintHex16(uint16_t value);
 
 /* USER CODE END Prototypes */
 

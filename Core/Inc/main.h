@@ -52,6 +52,13 @@ extern "C" {
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+/* Number of falling edges seen on NFC_GPO (PA8) since boot (incremented in EXTI ISR)
+ *
+ * Extern decalration that will prompt compiler to search for the variable ext_var in other files
+ *
+ * made to avoid "multiple definitions" error, when several src will #include this .h
+*/
+extern volatile uint32_t g_nfc_gpo_edges;
 
 /* USER CODE END ET */
 

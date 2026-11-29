@@ -35,6 +35,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define HEARTBEAT_PERIOD_MS   1000U
 
 /* USER CODE END PD */
 
@@ -52,6 +53,13 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
+
+/* Sanity check logs to verify that NFC tag and stm communication is correct
+ * Milestone 0 (check docs/nfc_id_reader_roadmap.md)
+ * Comment it in future implementation*/
+static void Diag_PrintBanner(void);
+static void Diag_CheckI2CPullups(void);
+static void Diag_PrintHeartbeat(void);
 
 /* USER CODE END PFP */
 
@@ -101,6 +109,10 @@ int main(void)
   MX_TIM3_Init();
   MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
+  TIM6_Start();
+  Diag_PrintBanner();
+  Diag_CheckI2CPullups();
+  uint32_t last_heartbeat = TIM6_GetTick();
 
   /* USER CODE END 2 */
 
@@ -111,6 +123,12 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    if ((TIM6_GetTick() - last_heartbeat) >= HEARTBEAT_PERIOD_MS)
+    {
+      last_heartbeat += HEARTBEAT_PERIOD_MS;
+      LL_GPIO_TogglePin(STATUS_GPIO_Port, STATUS_Pin);
+      Diag_PrintHeartbeat();
+    }
   }
   /* USER CODE END 3 */
 }
@@ -157,6 +175,65 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+static void Diag_PrintBanner(void)
+{
+// \r - carriage return on the start on the line
+  USART2_Print("\r\n=== vrs_team_project: NFC locker ===\r\n");
+  USART2_Print("Build: " __DATE__ " " __TIME__ "\r\n");
+  USART2_Print("SYSCLK: ");
+  USART2_PrintUint(SystemCoreClock);
+  USART2_Print(" Hz\r\n");
+}
+
+/**
+  * @brief  Checks that SDA (PB7) and SCL (PB6) have external pull-up resistors.
+  *         Pins are temporarily switched to input with the weak internal pull-down
+  *         (~40 kOhm). An external 4.7 kOhm pull-up overrides it -> pin reads High.
+  *         Without external pull-up the line reads Low.
+  */
+static void Diag_CheckI2CPullups(void)
+{
+
+  LL_I2C_Disable(I2C1);
+  LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_6, LL_GPIO_PULL_DOWN);
+  LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_7, LL_GPIO_PULL_DOWN);
+  LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_6, LL_GPIO_MODE_INPUT);
+  LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_7, LL_GPIO_MODE_INPUT);
+  TIM6_Delay(2U);
+
+  uint32_t scl = LL_GPIO_IsInputPinSet(GPIOB, LL_GPIO_PIN_6);
+  uint32_t sda = LL_GPIO_IsInputPinSet(GPIOB, LL_GPIO_PIN_7);
+
+  /* restore I2C1 alternate function configuration from MX_I2C1_Init() */
+  LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_6, LL_GPIO_PULL_NO);
+  LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_7, LL_GPIO_PULL_NO);
+  LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_6, LL_GPIO_MODE_ALTERNATE);
+  LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_7, LL_GPIO_MODE_ALTERNATE);
+  LL_I2C_Enable(I2C1);
+
+  USART2_Print("I2C pull-up SCL(PB6): ");
+  USART2_Print(scl ? "OK\r\n" : "MISSING (line pulled low)\r\n");
+  USART2_Print("I2C pull-up SDA(PB7): ");
+  USART2_Print(sda ? "OK\r\n" : "MISSING (line pulled low)\r\n");
+
+  /* after re-enable the bus must be idle (both lines released high) */
+  TIM6_Delay(1U);
+  USART2_Print("I2C1 bus: ");
+  USART2_Print(LL_I2C_IsActiveFlag_BUSY(I2C1) ? "BUSY (stuck!)\r\n" : "idle\r\n");
+}
+
+static void Diag_PrintHeartbeat(void)
+{
+  USART2_Print("[");
+  USART2_PrintUint(TIM6_GetTick());
+  USART2_Print(" ms] alive | GPO(PA8)=");
+  USART2_Print(LL_GPIO_IsInputPinSet(NFC_GPO_GPIO_Port, NFC_GPO_Pin) ? "1" : "0");
+  USART2_Print(" edges=");
+  USART2_PrintUint(g_nfc_gpo_edges);
+  USART2_Print(" | RF_DIS(PA7)=");
+  USART2_Print(LL_GPIO_IsOutputPinSet(RF_DISABLE_GPIO_Port, RF_DISABLE_Pin) ? "1" : "0");
+  USART2_Print("\r\n");
+}
 
 /* USER CODE END 4 */
 
