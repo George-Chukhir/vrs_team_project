@@ -22,6 +22,8 @@
 #include "stm32f3xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "tim.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -41,6 +43,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN PV */
+volatile uint32_t g_nfc_gpo_edges = 0U;
 
 /* USER CODE END PV */
 
@@ -210,6 +213,8 @@ void EXTI9_5_IRQHandler(void)
   {
     LL_EXTI_ClearFlag_0_31(LL_EXTI_LINE_8);
     /* USER CODE BEGIN LL_EXTI_LINE_8 */
+    /* Milestone 0: only count edges. Never do I2C inside an ISR. */
+    g_nfc_gpo_edges++;
 
     /* USER CODE END LL_EXTI_LINE_8 */
   }
@@ -237,6 +242,11 @@ void USART2_IRQHandler(void)
 void TIM6_DAC1_IRQHandler(void)
 {
   /* USER CODE BEGIN TIM6_DAC1_IRQn 0 */
+  if (LL_TIM_IsActiveFlag_UPDATE(TIM6))
+  {
+    LL_TIM_ClearFlag_UPDATE(TIM6);
+    TIM6_IncTick();
+  }
 
   /* USER CODE END TIM6_DAC1_IRQn 0 */
   /* USER CODE BEGIN TIM6_DAC1_IRQn 1 */

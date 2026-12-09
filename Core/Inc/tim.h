@@ -40,6 +40,11 @@ void MX_TIM3_Init(void);
 void MX_TIM6_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+/* 1 ms timebase on TIM6 (used for timeouts, delays, heartbeat) */
+void     TIM6_Start(void);
+void     TIM6_IncTick(void);             /* called from TIM6_DAC1_IRQHandler */
+uint32_t TIM6_GetTick(void);             /* milliseconds since TIM6_Start() */
+void     TIM6_Delay(uint32_t ms);        /* blocking delay, do NOT use in ISRs */
 
 /* USER CODE END Prototypes */
 

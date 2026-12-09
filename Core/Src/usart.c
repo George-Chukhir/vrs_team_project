@@ -78,6 +78,66 @@ void MX_USART2_UART_Init(void)
 }
 
 /* USER CODE BEGIN 1 */
+void USART2_SendByte(uint8_t byte)
+{
+  while (!LL_USART_IsActiveFlag_TXE(USART2))
+  {
+  }
+  LL_USART_TransmitData8(USART2, byte);
+}
+
+void USART2_Write(const uint8_t *data, uint16_t len)
+{
+  for (uint16_t i = 0U; i < len; i++)
+  {
+    USART2_SendByte(data[i]);
+  }
+  /* wait until the last byte has physically left the shifter */
+  while (!LL_USART_IsActiveFlag_TC(USART2))
+  {
+  }
+}
+
+void USART2_Print(const char *str)
+{
+  while (*str != '\0')
+  {
+    USART2_SendByte((uint8_t)*str++);
+  }
+  while (!LL_USART_IsActiveFlag_TC(USART2))
+  {
+  }
+}
+
+void USART2_PrintUint(uint32_t value)
+{
+  char buf[11];
+  uint8_t i = 0U;
+
+  do
+  {
+    buf[i++] = (char)('0' + (value % 10U));
+    value /= 10U;
+  } while (value != 0U);
+
+  while (i > 0U)
+  {
+    USART2_SendByte((uint8_t)buf[--i]);
+  }
+}
+
+void USART2_PrintHex8(uint8_t value)
+{
+  static const char hex[] = "0123456789ABCDEF";
+  USART2_SendByte((uint8_t)hex[(value >> 4) & 0x0FU]);
+  USART2_SendByte((uint8_t)hex[value & 0x0FU]);
+}
+
+void USART2_PrintHex16(uint16_t value)
+{
+  USART2_PrintHex8((uint8_t)(value >> 8));
+  USART2_PrintHex8((uint8_t)(value & 0xFFU));
+}
 
 /* USER CODE END 1 */
 
