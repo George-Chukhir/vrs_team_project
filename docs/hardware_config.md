@@ -12,8 +12,8 @@ All peripherals are generated with **LL drivers**.
 | M24SR SDA | I2C1 | PB7 (D4) | – | 7-bit address 0x56 (0xAC write) |
 | M24SR GPO | GPIO_EXTI8 | PA8 (D9) | `NFC_GPO` | Falling edge, pull-up (open-drain, active low) |
 | M24SR RF_DISABLE | GPIO_Output | PA7 (A6) | `RF_DISABLE` | Push-pull, initial Low (RF on), optional |
-| IR cell 1 | GPIO_Input | PA0 (A0) | `IR1` | Pull-up |
-| IR cell 2 | GPIO_Input | PA3 (A2) | `IR2` | Pull-up |
+| ToF cell 1 – sensor 1 (XSDN) | GPIO_Output | PA0 (A0) | `XSDN1` | Push-pull, no internal pull, initially LOW (shutdown) |
+| ToF cell 2 – sensor 2 (XSDN) | GPIO_Output | PA1 (A1) | `XSDN2` | Push-pull, no internal pull, initially LOW (shutdown) |
 | Door button cell 1 | GPIO_Input (or EXTI11) | PA11 (D10) | `BTN1` | Pull-up, button to GND (pressed = closed) |
 | Door button cell 2 | GPIO_Input (or EXTI12) | PA12 (D2) | `BTN2` | Pull-up, button to GND (pressed = closed) |
 | LED cell 1 – door / access (green) | GPIO_Output | PA9 (D1) | `LED1_G` | Push-pull, low speed |
@@ -23,7 +23,8 @@ All peripherals are generated with **LL drivers**.
 | Status / heartbeat | GPIO_Output | PB3 (on-board LD3) | `STATUS` | Optional |
 | Debug | SYS Serial Wire | PA13 SWDIO, PA14 SWCLK | – | Reserved |
 
-IR sensors use analog-capable pins (A0, A2) so they can be switched to ADC inputs later without rewiring.
+PA0 and PA1(A0–A1) each control one VL53L1-SATEL sensor through its active-low
+`XSDNI` input. LOW holds the sensor in shutdown. HIGH enables it. Distance data travels over I2C1.
 
 ### Pins that must stay unconfigured
 
@@ -37,10 +38,14 @@ IR sensors use analog-capable pins (A0, A2) so they can be switched to ADC input
 - APB1 timer clock = 64 MHz
 - I2C1 clock source: HSI or SYSCLK (CubeMX computes the TIMING value)
 
-## TIM6 – 1 ms tick (optional)
+## TIM6 – 1 ms tick
 
-Prescaler 63, Period 999, update interrupt enabled. Used for door button debouncing,
-IR sampling/filtering, unlock LED blinking and I2C timeouts.
+With a 64 MHz timer clock, a prescaler of 63 and an auto-reload value of 999,
+TIM6 generates an update interrupt every millisecond. The firmware uses this tick
+for the status heartbeat and delays during the I2C pull-up check.
+
+The same tick can support door button debouncing, VL53L1 measurement scheduling,
+unlock LED blinking and I2C timeouts.
 
 ## NVIC priorities
 
@@ -55,8 +60,11 @@ I2C1 interrupts stay disabled – M24SR communication is done by polling.
 
 ## Wiring notes
 
-- **IR modules → 3.3 V supply, not 5 V.** PA0 and PA3 are not 5 V tolerant; a 5 V-powered module
-  would drive 5 V into them. FC-51 style modules work at 3.3 V.
+- Connect each **complete VL53L1-SATEL breakout board** to 3V3 and common GND.
+  All four sensors share I2C1 (PB6 → SCL_I, PB7 → SDA_I). Connect each `XSDN_I`
+  to the corresponding GPIO in the table above.
+  The startup test enables one sensor at a time at the default 7-bit address `0x29`.
+  To keep multiple sensors enabled, assign each a unique address during startup.
 - **I2C pull-ups:** if the MB1161 board has none on SDA/SCL, add 4.7 kΩ to 3.3 V.
 - **M24SR board on breadboard:** connect 3V3, GND, SDA, SCL, GPO, RF_DIS (optional).
 - **Door buttons:** physical button placed on the edge of each cell, wired between the MCU pin
