@@ -269,7 +269,7 @@ ndef_status_t NDEF_ParseText(const uint8_t *raw, uint16_t raw_len,
 ### Milestone 6 — Handoff to Next Tasks (UART PC Protocol & Locker Control)
 Once Milestone 5 is rock-solid, `nfc_reader` provides a clean boundary for the rest of Heorhii's tasks in `README.md`:
 - Replace the debug UART print with the structured PC protocol frame (e.g. `NFC:<user_id>\n`).
-- Add `USART2` RX ring buffer (in `USART2_IRQHandler`) to receive unlock commands from the C++ PC client (`OPEN:1`, `OPEN:2`) and drive `TIM3` PWM (`PB4`/`PB5`) for the SG90 servos.
+- Add `USART2` RX ring buffer (in `USART2_IRQHandler`) to receive unlock commands from the C++ PC client (`OPEN:1`, `OPEN:2`) and drive the cell unlock/status outputs (LEDs).
 
 ---
 
