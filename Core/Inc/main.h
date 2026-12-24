@@ -80,14 +80,14 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define IR1_A_Pin LL_GPIO_PIN_0
-#define IR1_A_GPIO_Port GPIOA
-#define IR1_B_Pin LL_GPIO_PIN_1
-#define IR1_B_GPIO_Port GPIOA
-#define IR2_A_Pin LL_GPIO_PIN_3
-#define IR2_A_GPIO_Port GPIOA
-#define IR2_B_Pin LL_GPIO_PIN_4
-#define IR2_B_GPIO_Port GPIOA
+#define XSDN1_Pin LL_GPIO_PIN_0
+#define XSDN1_GPIO_Port GPIOA
+#define XSDN2_Pin LL_GPIO_PIN_1
+#define XSDN2_GPIO_Port GPIOA
+#define XSDN_OFF_Pin LL_GPIO_PIN_3
+#define XSDN_OFF_GPIO_Port GPIOA
+#define XSDN_OFF2_Pin LL_GPIO_PIN_4
+#define XSDN_OFF2_GPIO_Port GPIOA
 #define RF_DISABLE_Pin LL_GPIO_PIN_7
 #define RF_DISABLE_GPIO_Port GPIOA
 #define LED2_G_Pin LL_GPIO_PIN_0
