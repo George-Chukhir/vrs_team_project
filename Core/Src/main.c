@@ -25,6 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "vl53l1.h"
 
 /* USER CODE END Includes */
 
@@ -112,6 +113,8 @@ int main(void)
   TIM6_Start();
   Diag_PrintBanner();
   Diag_CheckI2CPullups();
+  VL53L1_InitAddresses();
+  VL53L1_CheckSensors();
   uint32_t last_heartbeat = TIM6_GetTick();
 
   /* USER CODE END 2 */
@@ -128,6 +131,7 @@ int main(void)
       last_heartbeat += HEARTBEAT_PERIOD_MS;
       LL_GPIO_TogglePin(STATUS_GPIO_Port, STATUS_Pin);
       Diag_PrintHeartbeat();
+      VL53L1_CheckSensors();
     }
   }
   /* USER CODE END 3 */
