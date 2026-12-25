@@ -115,6 +115,7 @@ int main(void)
   Diag_CheckI2CPullups();
   VL53L1_InitAddresses();
   VL53L1_CheckSensors();
+  VL53L1_InitRanging();
   uint32_t last_heartbeat = TIM6_GetTick();
 
   /* USER CODE END 2 */
@@ -126,12 +127,13 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    VL53L1_Process();
+
     if ((TIM6_GetTick() - last_heartbeat) >= HEARTBEAT_PERIOD_MS)
     {
       last_heartbeat += HEARTBEAT_PERIOD_MS;
       LL_GPIO_TogglePin(STATUS_GPIO_Port, STATUS_Pin);
       Diag_PrintHeartbeat();
-      VL53L1_CheckSensors();
     }
   }
   /* USER CODE END 3 */
