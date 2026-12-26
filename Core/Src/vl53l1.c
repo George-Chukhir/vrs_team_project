@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 
+#include "distance_filter.h"
 #include "gpio.h"
 #include "VL53L1X_api.h"
 #include "tim.h"
@@ -27,10 +28,11 @@ static struct
     const char *label;
     bool addressed;
     uint32_t lastResultTick;
+    DistanceFilter filter;
 } sensors[] =
 {
-    {XSDN1_GPIO_Port, XSDN1_Pin, 0x30, "Cell 1", false, 0},
-    {XSDN2_GPIO_Port, XSDN2_Pin, 0x31, "Cell 2", false, 0}
+    {.port = XSDN1_GPIO_Port, .pin = XSDN1_Pin, .address = 0x30, .label = "Cell 1"},
+    {.port = XSDN2_GPIO_Port, .pin = XSDN2_Pin, .address = 0x31, .label = "Cell 2"},
 };
 
 // keep the application addresses in 7-bit form and shift at the ULD boundary
@@ -74,7 +76,8 @@ void VL53L1_InitAddresses(void)
 
     if (Sensor_ReadID(SENSOR_DEFAULT_ADDR) >= 0)
     {
-        USART2_Print("Unexpected reply at 0x29 with sensors off. Check XSDN wiring.\r\n");
+        if (!VL53L1_PLOT_CELL)
+            USART2_Print("Unexpected reply at 0x29 with sensors off. Check XSDN wiring.\r\n");
         return;
     }
 
@@ -92,8 +95,11 @@ void VL53L1_InitAddresses(void)
             LL_GPIO_ResetOutputPin(sensors[i].port, sensors[i].pin);
             TIM6_Delay(5);
 
-            USART2_Print(sensors[i].label);
-            USART2_Print(" initialization failed, held in shutdown\r\n");
+            if (!VL53L1_PLOT_CELL)
+            {
+                USART2_Print(sensors[i].label);
+                USART2_Print(" initialization failed, held in shutdown\r\n");
+            }
             continue;
         }
 
@@ -145,21 +151,27 @@ void VL53L1_InitRanging(void)
 
         const char *error = Sensor_StartRanging(sensors[i].address << 1);
 
-        USART2_Print(sensors[i].label);
-
         if (error)
         {
             LL_GPIO_ResetOutputPin(sensors[i].port, sensors[i].pin);
             sensors[i].addressed = false;
 
-            USART2_Print(" ranging failed at ");
-            USART2_Print(error);
-            USART2_Print(", held in shutdown\r\n");
+            if (!VL53L1_PLOT_CELL)
+            {
+                USART2_Print(sensors[i].label);
+                USART2_Print(" ranging failed at ");
+                USART2_Print(error);
+                USART2_Print(", held in shutdown\r\n");
+            }
         }
         else
         {
             sensors[i].lastResultTick = TIM6_GetTick();
-            USART2_Print(" ranging started, first result ready\r\n");
+            if (!VL53L1_PLOT_CELL)
+            {
+                USART2_Print(sensors[i].label);
+                USART2_Print(" ranging started, first result ready\r\n");
+            }
         }
     }
 }
@@ -220,6 +232,25 @@ void VL53L1_Process(void)
             continue;
 
         sensors[i].lastResultTick = now;
+
+        bool valid = !error && result.Status == 0;
+        uint16_t filtered = 0;
+
+        if (valid)
+            filtered = DistanceFilter_Update(&sensors[i].filter, result.Distance, now);
+
+        if (VL53L1_PLOT_CELL)
+        {
+            if (valid && i + 1U == VL53L1_PLOT_CELL)
+            {
+                USART2_PrintUint(result.Distance);
+                USART2_Print(",");
+                USART2_PrintUint(filtered);
+                USART2_Print("\r\n");
+            }
+            continue;
+        }
+
         USART2_Print(sensors[i].label);
         USART2_Print(": ");
 
@@ -235,6 +266,8 @@ void VL53L1_Process(void)
         else
         {
             USART2_PrintUint(result.Distance);
+            USART2_Print(" mm, median ");
+            USART2_PrintUint(filtered);
             USART2_Print(" mm");
         }
 

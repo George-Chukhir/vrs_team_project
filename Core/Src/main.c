@@ -111,10 +111,15 @@ int main(void)
   MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
   TIM6_Start();
-  Diag_PrintBanner();
-  Diag_CheckI2CPullups();
+  if (!VL53L1_PLOT_CELL)
+  {
+    Diag_PrintBanner();
+    Diag_CheckI2CPullups();
+  }
+
   VL53L1_InitAddresses();
-  VL53L1_CheckSensors();
+  if (!VL53L1_PLOT_CELL)
+    VL53L1_CheckSensors();
   VL53L1_InitRanging();
   uint32_t last_heartbeat = TIM6_GetTick();
 
@@ -133,7 +138,8 @@ int main(void)
     {
       last_heartbeat += HEARTBEAT_PERIOD_MS;
       LL_GPIO_TogglePin(STATUS_GPIO_Port, STATUS_Pin);
-      Diag_PrintHeartbeat();
+      if (!VL53L1_PLOT_CELL)
+        Diag_PrintHeartbeat();
     }
   }
   /* USER CODE END 3 */

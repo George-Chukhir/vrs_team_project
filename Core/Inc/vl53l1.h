@@ -1,6 +1,15 @@
 #ifndef VL53L1_H
 #define VL53L1_H
 
+// 0 for text diagnostics, 1 or 2 for SerialPlot raw, median(mm) for that cell
+#ifndef VL53L1_PLOT_CELL
+#define VL53L1_PLOT_CELL 1
+#endif
+
+#if VL53L1_PLOT_CELL < 0 || VL53L1_PLOT_CELL > 2
+#error "VL53L1_PLOT_CELL must be 0, 1 or 2"
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
