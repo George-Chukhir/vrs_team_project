@@ -200,6 +200,16 @@ void VL53L1_CheckSensors(void)
     }
 }
 
+static const char *OccupancyLabel(uint8_t cell)
+{
+    switch (Occupancy_GetState(cell))
+    {
+        case OCCUPANCY_FREE:   return "FREE";
+        case OCCUPANCY_LOADED: return "LOADED";
+        default:               return "UNKNOWN";
+    }
+}
+
 void VL53L1_Process(void)
 {
     static uint32_t lastPoll;
@@ -224,29 +234,39 @@ void VL53L1_Process(void)
         if (VL53L1X_CheckForDataReady(dev, &ready) != VL53L1X_ERROR_NONE)
             error = "I2C ready check failed";
         else if (!ready)
+        {
+            if (now - sensors[i].lastResultTick < RESULT_TIMEOUT_MS)
+                continue;
+
             error = "waiting for data";
+        }
         else if (VL53L1X_GetResult(dev, &result) != VL53L1X_ERROR_NONE)
             error = "I2C result read failed";
         else if (VL53L1X_ClearInterrupt(dev) != VL53L1X_ERROR_NONE)
             error = "I2C interrupt clear failed";
+
+        uint8_t cell = i + 1U;
+        bool valid = !error && result.Status == 0;
+
+        if (!valid)
+            Occupancy_InvalidSample(cell);
 
         if (error && now - sensors[i].lastResultTick < RESULT_TIMEOUT_MS)
             continue;
 
         sensors[i].lastResultTick = now;
 
-        bool valid = !error && result.Status == 0;
         uint16_t filtered = 0;
 
         if (valid)
         {
             filtered = DistanceFilter_Update(&sensors[i].filter, result.Distance, now);
-            Occupancy_Update(i + 1U, filtered, now);
+            Occupancy_Update(cell, filtered, now);
         }
 
         if (VL53L1_PLOT_CELL)
         {
-            if (valid && i + 1U == VL53L1_PLOT_CELL)
+            if (valid && cell == VL53L1_PLOT_CELL)
             {
                 USART2_PrintUint(result.Distance);
                 USART2_Print(",");
@@ -276,6 +296,8 @@ void VL53L1_Process(void)
             USART2_Print(" mm");
         }
 
+        USART2_Print(", state=");
+        USART2_Print(OccupancyLabel(cell));
         USART2_Print("\r\n");
     }
 }

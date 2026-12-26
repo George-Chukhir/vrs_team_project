@@ -23,7 +23,7 @@ All peripherals are generated with **LL drivers**.
 | Status / heartbeat | GPIO_Output | PB3 (on-board LD3) | `STATUS` | Optional |
 | Debug | SYS Serial Wire | PA13 SWDIO, PA14 SWCLK | – | Reserved |
 
-PA0 and PA1(A0–A1) each control one VL53L1-SATEL sensor through its active-low
+PA0 and PA1 (A0–A1) each control one VL53L1-SATEL sensor through its active-low
 `XSDNI` input. LOW holds the sensor in shutdown. HIGH enables it. Distance data travels over I2C1.
 
 ### Pins that must stay unconfigured
@@ -61,10 +61,11 @@ I2C1 interrupts stay disabled – M24SR communication is done by polling.
 ## Wiring notes
 
 - Connect each **complete VL53L1-SATEL breakout board** to 3V3 and common GND.
-  All four sensors share I2C1 (PB6 → SCL_I, PB7 → SDA_I). Connect each `XSDN_I`
+  Both sensors share I2C1 (PB6 → SCL_I, PB7 → SDA_I). Connect each `XSDNI`
   to the corresponding GPIO in the table above.
-  The startup test enables one sensor at a time at the default 7-bit address `0x29`.
-  To keep multiple sensors enabled, assign each a unique address during startup.
+  Firmware wakes one sensor at a time at the default 7-bit address `0x29`
+  and assigns `0x30` to cell 1 and `0x31` to cell 2.
+  See [occupancy detection](occupancy_detection.md) for calibration instructions.
 - **I2C pull-ups:** if the MB1161 board has none on SDA/SCL, add 4.7 kΩ to 3.3 V.
 - **M24SR board on breadboard:** connect 3V3, GND, SDA, SCL, GPO, RF_DIS (optional).
 - **Door buttons:** physical button placed on the edge of each cell, wired between the MCU pin
