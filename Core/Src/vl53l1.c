@@ -3,6 +3,7 @@
 #include <stdbool.h>
 
 #include "distance_filter.h"
+#include "occupancy.h"
 #include "gpio.h"
 #include "VL53L1X_api.h"
 #include "tim.h"
@@ -208,6 +209,7 @@ void VL53L1_Process(void)
         return;
 
     lastPoll = now;
+    Occupancy_Expire(now);
 
     for (unsigned i = 0; i < sizeof sensors / sizeof sensors[0]; ++i)
     {
@@ -237,7 +239,10 @@ void VL53L1_Process(void)
         uint16_t filtered = 0;
 
         if (valid)
+        {
             filtered = DistanceFilter_Update(&sensors[i].filter, result.Distance, now);
+            Occupancy_Update(i + 1U, filtered, now);
+        }
 
         if (VL53L1_PLOT_CELL)
         {
